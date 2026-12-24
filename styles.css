@@ -113,3 +113,46 @@ button:disabled { opacity: .4; cursor: default; border-color: var(--line); }
 }
 .part { margin: 10px 0; }
 .part summary { cursor: pointer; font-family: Georgia, serif; font-size: 16px; color: var(--gold); padding: 6px 0; }
+
+/* Consumable summary */
+.tabs { flex-wrap: wrap; }
+.chip { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 13px; background: var(--raised); }
+.chip i { font-style: normal; opacity: .75; }
+.chips { display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 4px; }
+.chip.ok { background: #16351f; color: #8fe0a8; }
+.chip.some { background: #43340c; color: #f3cf6b; }
+.chip.none { background: #4a1f1c; color: #ffa79d; }
+.chip.score { font-weight: 700; }
+.t-flask { background: #33214a; color: #d2b0ff; } .t-elixir { background: #16351f; color: #8fe0a8; }
+.t-food { background: #43340c; color: #f3cf6b; } .t-weapon { background: #1a2c4d; color: #9dc0ff; }
+.t-other { background: #3b3a14; color: #e9e27a; }
+.t-offensive, .t-protection, .t-mana, .t-health, .t-healthstone, .t-rune { background: #48260f; color: #ffb27a; }
+.stats { display: flex; flex-wrap: wrap; gap: 12px 36px; padding: 14px 20px; margin: 4px 0 16px; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; }
+.stats div { display: grid; }
+.stats b { font-size: 28px; line-height: 1.2; }
+.stats span { color: var(--soft); font-size: 13px; }
+.stats .ok b { color: #6fdc92; } .stats .some b { color: #f0c14b; } .stats .none b { color: #ff8b7f; }
+.role { margin: 0 0 14px; border: 1px solid var(--line); border-radius: 6px; }
+.role > summary { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding: 12px 16px; cursor: pointer; background: var(--panel); border-radius: 6px; }
+.role > summary::before { content: '+'; width: 12px; color: var(--soft); font-size: 18px; line-height: 1; }
+.role[open] > summary::before { content: '–'; }
+.role > summary b { font-size: 16px; }
+.r-tank { color: #7fb0ff; } .r-healer { color: #6fdc92; } .r-dps { color: #ff9d86; }
+.meter { margin-left: auto; width: 120px; height: 6px; border-radius: 3px; background: var(--bad); overflow: hidden; }
+.raid { width: 100%; table-layout: fixed; border-collapse: collapse; }
+.raid th, .raid td { text-align: left; vertical-align: top; padding: 9px 8px; border-top: 1px solid var(--line); min-width: 0; font-size: 13px; overflow-wrap: anywhere; background: none; }
+.raid thead th { min-width: 0; }
+.raid tbody th { font-size: 14px; padding-left: 16px; }
+.raid thead th:first-child { padding-left: 16px; }
+.raid small { display: block; margin-top: 3px; color: var(--soft); font-size: 12px; }
+.raid th:nth-child(1) { width: 13%; } .raid th:nth-child(2) { width: 7%; } .raid th:nth-child(3) { width: 12%; }
+.raid th:nth-child(4) { width: 11%; } .raid th:nth-child(5) { width: 12%; } .raid th:nth-child(6) { width: 15%; }
+@media (max-width: 900px) {
+  .raid thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .raid, .raid tbody, .raid tr, .raid th, .raid td { display: block; width: auto !important; }
+  .raid tr { padding: 10px 14px; border-top: 1px solid var(--line); }
+  .raid tbody th, .raid td { border: 0; padding: 4px 0; }
+  .raid td { display: grid; grid-template-columns: 100px 1fr; gap: 2px 10px; justify-items: start; }
+  .raid td::before { content: attr(data-label); color: var(--soft); }
+  .raid td > * { grid-column: 2; }
+}
