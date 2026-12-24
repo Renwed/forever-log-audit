@@ -51,7 +51,6 @@ tr.night th, tr.night td { font-weight: 700 !important; border-bottom: 2px solid
 .good { background: var(--good); } .mid { background: var(--mid); } .bad { background: var(--bad); }
 .none { color: var(--soft); font-weight: 400; font-size: 13px; }
 tr.short td.cell { opacity: .5; }
-tr.picked th { box-shadow: inset 3px 0 var(--gold); }
 .kill { color: var(--good-line); } .wipe { color: var(--bad-line); }
 .detail { margin-top: 28px; }
 .detail h3 { margin: 18px 0 8px; }
@@ -96,3 +95,21 @@ main section > h3 { margin: 22px 0 8px; }
 .buttons { display: flex; flex-wrap: wrap; gap: 10px; }
 .block { display: grid; gap: 6px; max-width: 80ch; color: var(--soft); }
 textarea { font: 14px/1.45 Consolas, monospace; color: var(--text); background: var(--raised); border: 1px solid var(--line); border-radius: 4px; padding: 10px; width: 100%; resize: vertical; }
+.bossname { display: block; font-family: Georgia, serif; font-size: 16px; color: var(--gold); }
+.stack { display: inline-block !important; width: fit-content; padding: 0 5px; border-radius: 3px; }
+.stack.good { background: transparent; }
+.stack.mid { background: var(--mid); }
+.stack.bad { background: var(--bad); }
+button:disabled { opacity: .4; cursor: default; border-color: var(--line); }
+.detail .title + .title { margin-top: 14px; }
+.c-druid { color: #ff7c0a !important; } .c-hunter { color: #aad372 !important; } .c-mage { color: #3fc7eb !important; }
+.c-paladin { color: #f48cba !important; } .c-priest { color: #ffffff !important; } .c-rogue { color: #fff468 !important; }
+.c-shaman { color: #4d9dff !important; } .c-warlock { color: #9b9cf0 !important; } .c-warrior { color: #c69b6d !important; }
+/* On wide screens the column names stay in view while you scroll. */
+@media (min-width: 1500px) {
+  .scroll { overflow: visible; }
+  .grid thead th { position: sticky; top: 0; z-index: 2; }
+  .grid thead th:first-child { z-index: 3; }
+}
+.part { margin: 10px 0; }
+.part summary { cursor: pointer; font-family: Georgia, serif; font-size: 16px; color: var(--gold); padding: 6px 0; }
