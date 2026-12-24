@@ -41,7 +41,9 @@ export function demoReport() {
     const auras = [aura(1249520, 'Well Fed'), aura(17538, 'Elixir of the Mongoose')];
     if (id !== 2 || f.id > 3) auras.push(aura(17628, 'Supreme Power'));
     if (id === 5) auras.push(aura(900001, 'Sample Mystery Elixir'));
-    info.push({ fight: f.id, sourceID: id, weapons: [{ id: 1, icon: 'inv_sword_01.jpg', enchant: id === 4 ? 0 : 2506 }, null], auras });
+    const g = (enchant, icon = 'inv_misc_cape_01.jpg') => ({ icon, enchant });
+    const slots = { 0: g(id === 3 ? 0 : 2543), 1: g(904), 2: g(id === 7 ? 2483 : 0), 4: g(1891), 6: g(id === 3 ? 0 : 2543), 7: g(8737), 8: g(id === 4 && f.id > 3 ? 0 : 1887), 9: g(id === 3 ? 0 : 1887), 14: g(7667), 15: g(1900), 17: g(id === 7 ? 664 : 0, 'inv_weapon_bow_01.jpg') };
+    info.push({ slots, fight: f.id, sourceID: id, weapons: [{ id: 1, icon: 'inv_sword_01.jpg', enchant: id === 4 ? 0 : 2506 }, null], auras });
     casts.push({ timestamp: f.startTime + 20000, type: 'cast', sourceID: id, abilityGameID: id < 3 ? 1251940 : 17531, fight: f.id });
     if (id === 3) casts.push({ timestamp: f.startTime + 60000, type: 'cast', sourceID: id, abilityGameID: 27869, fight: f.id });
     if (id === 1) buffs.push({ timestamp: f.startTime + 9000, type: 'removebuff', sourceID: 1, targetID: 1, abilityGameID: 1251940, fight: f.id });

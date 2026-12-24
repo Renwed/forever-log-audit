@@ -1,5 +1,5 @@
 // Works out who had which consumables, from buffs, casts and the gear logged at pull.
-import { CONSUMABLES, WEAPON_ENCHANTS, NOT_CONSUMABLES } from './config.js';
+import { CONSUMABLES, WEAPON_ENCHANTS, NOT_CONSUMABLES, ENCHANT_SLOTS } from './config.js';
 import { baseName } from './names.js';
 import { isBossPull } from './report.js';
 import { buildSegments, periods, duration } from './uptime.js';
@@ -38,6 +38,8 @@ export const consumableIds = abilities => abilities.filter(a => classify(a.gameI
 export const trimInfo = e => ({
   fight: e.fight, sourceID: e.sourceID,
   weapons: e.gear ? [e.gear[15], e.gear[16]].map(g => (g ? { id: g.id, icon: g.icon, enchant: g.temporaryEnchant || 0 } : null)) : null,
+  // The slots shown on the Enchants screen: { slot: { icon, enchant } }, leaving out empty ones.
+  slots: e.gear?.some(g => g?.id) ? Object.fromEntries(ENCHANT_SLOTS.filter(s => e.gear[s.slot]?.id).map(s => [s.slot, { icon: e.gear[s.slot].icon, enchant: e.gear[s.slot].permanentEnchant || 0 }])) : null,
   auras: e.auras ? e.auras.filter(a => classify(a.ability, a.name) || looksConsumable(a)).map(a => ({ ability: a.ability, name: a.name, icon: a.icon })) : null,
 });
 

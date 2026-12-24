@@ -39,15 +39,28 @@ export function raidRow(data, player, pulls, minMs, withTrash) {
 export const grade = (score, slackingBelow) => (score == null ? null : score === 100 ? 'full' : score < slackingBelow ? 'slacking' : 'partial');
 const mean = rows => { const l = rows.filter(r => r.score != null); return l.length ? l.reduce((n, r) => n + r.score, 0) / l.length : null; };
 // Rounded down, so 100% always means nothing was missing.
-const whole = n => (n == null ? 'Unknown' : `${Math.floor(n + 1e-9)}%`);
-const COLOUR = { full: 'ok', partial: 'some', slacking: 'none' };
+export const whole = n => (n == null ? 'Unknown' : `${Math.floor(n + 1e-9)}%`);
+export const COLOUR = { full: 'ok', partial: 'some', slacking: 'none' };
+
+// The row of totals at the top. words: names for full, partial and slacking.
+export function statsHtml(rows, slackingBelow, words) {
+  const count = g => rows.filter(r => grade(r.score, slackingBelow) === g).length, unknown = count(null);
+  const stat = (n, text, c = '') => `<div class="${c}"><b>${n}</b><span>${text}</span></div>`;
+  return `<div class="stats">${stat(count('full'), words[0], 'ok')}${stat(count('partial'), words[1], 'some')}${stat(count('slacking'), words[2], 'none')}${unknown ? stat(unknown, 'Unknown') : ''}${stat(whole(mean(rows)), 'Average score')}</div>`;
+}
+
+// One folding table per role.
+export const roleGroups = (rows, roles, heads, row, kind = '') => ROLES.map(([key, name]) => {
+  const list = rows.filter(r => (roles?.[r.player.id] ?? '') === key), avg = mean(list);
+  if (!list.length) return '';
+  return `<details class="role" open><summary><b class="r-${key}">${name}</b><span class="soft">${list.length} player${list.length > 1 ? 's' : ''}</span>
+    <svg class="meter" viewBox="0 0 100 6" preserveAspectRatio="none" aria-hidden="true"><rect width="${(avg ?? 0).toFixed(1)}" height="6" fill="#6fdc92"/></svg><span>${avg == null ? 'Unknown' : `${whole(avg)} average`}</span></summary>
+    <table class="raid ${kind}"><thead><tr>${heads.map(t => `<th scope="col">${t}</th>`).join('')}</tr></thead><tbody>${list.map(row).join('')}</tbody></table></details>`;
+}).join('');
 
 export function raidHtml(data, pulls, people, roles, { minMs, withTrash, slackingBelow }) {
   const rows = people.map(p => raidRow(data, p, pulls, minMs, withTrash)).filter(Boolean);
   if (!rows.length) return '<p>No players match these filters.</p>';
-  const count = g => rows.filter(r => grade(r.score, slackingBelow) === g).length;
-  const unknown = count(null);
-  const stat = (n, text, c = '') => `<div class="${c}"><b>${n}</b><span>${text}</span></div>`;
 
   const check = (r, kind) => {
     const k = r.totals[kind], list = [...r.names[kind]].map(esc).join(', '), known = k.yes + k.no;
@@ -63,15 +76,8 @@ export function raidHtml(data, pulls, people, roles, { minMs, withTrash, slackin
     ${KINDS.map(k => `<td data-label="${k[0].toUpperCase() + k.slice(1)}">${check(r, k)}</td>`).join('')}
     <td data-label="Potions and runes"><div class="chips">${r.potions.map(t => `<span class="chip ok">${t.uses}x ${esc(t.name)}</span>`).join('') || '<span class="soft">None</span>'}</div></td>
     <td data-label="Consumables used"><div class="chips">${r.tags.map(t => tag(t, r)).join('') || '<span class="soft">None</span>'}</div></td></tr>`;
-  const groups = ROLES.map(([key, name]) => {
-    const list = rows.filter(r => (roles?.[r.player.id] ?? '') === key), avg = mean(list);
-    if (!list.length) return '';
-    return `<details class="role" open><summary><b class="r-${key}">${name}</b><span class="soft">${list.length} player${list.length > 1 ? 's' : ''}</span>
-      <svg class="meter" viewBox="0 0 100 6" preserveAspectRatio="none" aria-hidden="true"><rect width="${(avg ?? 0).toFixed(1)}" height="6" fill="#6fdc92"/></svg><span>${avg == null ? 'Unknown' : `${whole(avg)} average`}</span></summary>
-      <table class="raid"><thead><tr>${['Player', 'Score', 'Flask', 'Food', 'Weapon', 'Potions and runes', 'Consumables used'].map(t => `<th scope="col">${t}</th>`).join('')}</tr></thead><tbody>${list.map(row).join('')}</tbody></table></details>`;
-  }).join('');
-  return `<div class="stats">${stat(count('full'), 'Fully buffed', 'ok')}${stat(count('partial'), 'Partial', 'some')}${stat(count('slacking'), 'Slacking', 'none')}${unknown ? stat(unknown, 'Unknown') : ''}${stat(whole(mean(rows)), 'Average score')}</div>
-    ${groups}
+  return `${statsHtml(rows, slackingBelow, ['Fully buffed', 'Partial', 'Slacking'])}
+    ${roleGroups(rows, roles, ['Player', 'Score', 'Flask', 'Food', 'Weapon', 'Potions and runes', 'Consumables used'], row)}
     <p class="soft"><b>Score</b> is the share of flask, food and weapon checks that were there at the pull. Unknown is never counted against anyone. Slacking means below ${slackingBelow}%. Potions do not change the score.</p>
     <p class="soft"><b>4x</b> is how many times it was used${withTrash ? ', trash included' : ' on these pulls'}. <b>15/17</b> is how many pulls the buff was on. Elixirs and flasks show pulls, because most are drunk between fights, which Warcraft Logs does not record. The potions column covers boss pulls only.</p>`;
 }

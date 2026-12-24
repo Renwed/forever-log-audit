@@ -1,5 +1,5 @@
 // Turns a pasted link into a loaded report.
-import { DEBUFFS, CONSUMABLES, NOT_CONSUMABLES } from './config.js';
+import { DEBUFFS, CONSUMABLES, NOT_CONSUMABLES, ENCHANT_SLOTS } from './config.js';
 import { baseName } from './names.js';
 import { gql, allEvents, REPORT_META, REPORT_BODY, PLAYER_ROLES, firstHitsQuery } from './api.js';
 import { cacheGet, cachePut } from './cache.js';
@@ -72,7 +72,7 @@ export async function loadReport(code, say, fresh = false) {
   if (meta.archiveStatus?.isArchived && !meta.archiveStatus.isAccessible) throw new Error('This report is archived. Your account needs archive access to read it.');
 
   // The cached copy is used only if the report and the tracked spells are unchanged.
-  const stamp = JSON.stringify([4, meta.revision, meta.segments, meta.endTime, DEBUFFS.map(d => d.names), CONSUMABLES, NOT_CONSUMABLES]);
+  const stamp = JSON.stringify([5, ENCHANT_SLOTS, meta.revision, meta.segments, meta.endTime, DEBUFFS.map(d => d.names), CONSUMABLES, NOT_CONSUMABLES]);
   const cached = fresh ? null : await cacheGet(code);
   if (cached?.stamp === stamp) return { ...cached, meta, fromCache: true };
 
