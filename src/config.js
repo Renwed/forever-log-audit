@@ -10,6 +10,7 @@ export const DEFAULTS = {
   green: 90,       // uptime % at or above this is green
   yellow: 70,      // at or above this is yellow, below it is red
   minSeconds: 20,  // shorter pulls are listed but left out of averages
+  highEndGold: 30,    // Enchants screen: an enchant costing this much or more is listed as high-end
   slackingBelow: 70,  // consumable summary: a score under this counts as slacking
 };
 
@@ -472,6 +473,68 @@ export const ENCHANTS = [
   [8726, 'Arcanum of Binding', 13],
   [8734, 'Enchant Bracer - Lesser Intellect', 6],
   [8737, 'Enchant Boots - Speed', 10],
+];
+
+// 9) Rough cost in gold to put an enchant on, for the High-end column: [ID, slot type, gold, true if a material had no price].
+// Looked up on 25 Dec 2026, mostly from US PvP auction prices. Prices move, so update these now and then. Anything not listed is under 20g or unknown.
+export const ENCHANT_COSTS = [
+  [8212, 13, 263],  // Enchant 2H Weapon - Mighty Healing Power
+  [2613, 7, 184],  // Enchant Gloves - Threat
+  [2563, 7, 164],  // Enchant Gloves - Superior Strength
+  [2622, 4, 162],  // Enchant Cloak - Dodge
+  [2621, 4, 148],  // Enchant Cloak - Subtlety
+  [8211, 13, 148],  // Enchant 2H Weapon - Mighty Spell Power
+  [2615, 7, 133],  // Enchant Gloves - Frost Power
+  [910, 4, 130],  // Enchant Cloak - Stealth
+  [2614, 7, 126],  // Enchant Gloves - Shadow Power
+  [2617, 7, 121],  // Enchant Gloves - Healing Power
+  [2564, 7, 120],  // Enchant Gloves - Superior Agility
+  [2619, 4, 119],  // Enchant Cloak - Greater Fire Resistance
+  [7662, 13, 111, true],  // Enchant 2H Weapon - Spellblasting
+  [2620, 4, 110],  // Enchant Cloak - Greater Nature Resistance
+  [2505, 13, 94],  // Enchant Weapon - Healing Power
+  [2616, 7, 91],  // Enchant Gloves - Fire Power
+  [7942, 13, 87, true],  // Enchant Weapon - Grand Sorcerer
+  [8215, 13, 85],  // Enchant 2H Weapon - Strength
+  [8213, 7, 81],  // Enchant Gloves - Natural Power
+  [7660, 13, 80],  // Enchant Off-Hand - Excellent Spirit
+  [7647, 7, 78, true],  // Enchant Gloves - Arcane Power
+  [7646, 7, 78, true],  // Enchant Gloves - Holy Power
+  [7659, 13, 75],  // Enchant Off-Hand - Superior Intellect
+  [2568, 13, 66],  // Enchant Weapon - Mighty Intellect
+  [1506, 1, 65],  // Lesser Arcane Amalgamation
+  [1506, 9, 65],  // Lesser Arcane Amalgamation
+  [1507, 1, 65],  // Lesser Arcane Amalgamation
+  [1507, 9, 65],  // Lesser Arcane Amalgamation
+  [1508, 1, 65],  // Lesser Arcane Amalgamation
+  [1508, 9, 65],  // Lesser Arcane Amalgamation
+  [1509, 1, 65],  // Lesser Arcane Amalgamation
+  [1509, 9, 65],  // Lesser Arcane Amalgamation
+  [1510, 1, 65],  // Lesser Arcane Amalgamation
+  [1510, 9, 65],  // Lesser Arcane Amalgamation
+  [2504, 13, 64],  // Enchant Weapon - Spell Power
+  [7603, 13, 61],  // Enchant Shield - Law of Nature
+  [8720, 14, 60],  // SAF-T Ultra Precision Scope
+  [2566, 6, 60],  // Enchant Bracer - Healing Power
+  [1898, 13, 57],  // Enchant Weapon - Lifestealing
+  [1891, 5, 44],  // Enchant Chest - Greater Stats
+  [2567, 13, 44],  // Enchant Weapon - Mighty Spirit
+  [1904, 13, 42],  // Enchant 2H Weapon - Major Intellect
+  [1903, 13, 42],  // Enchant 2H Weapon - Major Spirit
+  [2646, 13, 39],  // Enchant 2H Weapon - Agility
+  [1901, 6, 31],  // Enchant Bracer - Superior Intellect
+  [2564, 13, 29],  // Enchant Weapon - Agility
+  [2544, 1, 29],  // Arcanum of Focus
+  [2544, 9, 29],  // Arcanum of Focus
+  [1887, 10, 25],  // Enchant Boots - Greater Agility
+  [925, 2, 22],  // Enchant Necklace - Deflection
+  [2565, 6, 22],  // Enchant Bracer - Mana Regeneration
+  [2543, 1, 22],  // Arcanum of Rapidity
+  [2543, 9, 22],  // Arcanum of Rapidity
+  [7661, 13, 21],  // Enchant Off-Hand - Wisdom
+  [1885, 6, 21],  // Enchant Bracer - Superior Strength
+  [8737, 10, 21],  // Enchant Boots - Speed
+  [7665, 6, 20],  // Enchant Bracer - Greater Spellpower
 ];
 
 // ---- You should not need to change anything below ----
