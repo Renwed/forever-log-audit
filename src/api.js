@@ -77,3 +77,6 @@ export async function allEvents(vars, onPage) {
     start = next;
   }
 }
+
+// Which players Warcraft Logs counts as tanks, healers and damage dealers.
+export const PLAYER_ROLES = `query($code: String!, $ids: [Int]) { ${LIMIT} reportData { report(code: $code) { playerDetails(fightIDs: $ids) } } }`;

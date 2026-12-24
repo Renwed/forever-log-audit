@@ -9,6 +9,7 @@ import { demoReport } from './demo.js';
 import { esc, clock, secs, num, outcome, colour } from './format.js';
 import { buildConsumables } from './consumables.js';
 import { nightTable, pullTable, playerView } from './consumables-view.js';
+import { raidHtml } from './raid.js';
 import { buildSummary } from './summary.js';
 import { summaryHtml } from './summary-view.js';
 import { debuffCsv, consumableCsv, discordText } from './export.js';
@@ -32,7 +33,7 @@ const setting = (key, fallback) => { const n = Number(state[key]); return state[
 const limits = () => ({ green: setting('green', DEFAULTS.green), yellow: setting('yellow', DEFAULTS.yellow), min: setting('min', DEFAULTS.minSeconds) });
 
 // With no screen in the address, a link to one fight opens the debuffs and anything else opens the summary.
-const screen = () => (['summary', 'debuffs', 'consumables'].includes(state.view) ? state.view : state.fight ? 'debuffs' : 'summary');
+const screen = () => (['summary', 'debuffs', 'raid', 'consumables'].includes(state.view) ? state.view : state.fight ? 'debuffs' : 'summary');
 
 function say(text, error = false) {
   $('status').hidden = !text;
@@ -141,7 +142,7 @@ const avgHtml = (cells, d) => {
 
 function reportHtml() {
   view = compute();
-  const now = screen(), food = now === 'consumables';
+  const now = screen(), food = now === 'consumables' || now === 'raid';
   const l = limits(), { rows, pulls, players } = view;
   const option = (v, text, now) => `<option value="${esc(v)}"${String(v) === now ? ' selected' : ''}>${esc(text)}</option>`;
   const bosses = [...new Map(pulls.map(f => [f.encounterID, f.name]))];
@@ -167,8 +168,9 @@ function reportHtml() {
     skipped && `${skipped} whole-dungeon segment${skipped > 1 ? 's are' : ' is'} not shown, because each covers several bosses.`,
   ].filter(Boolean).map(n => `<p class="soft">${n}</p>`).join('');
   if (!pulls.length) return `${head}<p>This report has no boss pulls.</p>${notes}`;
-  const tabs = `<nav class="tabs" aria-label="Screens">${[['summary', 'Summary'], ['debuffs', 'Debuffs'], ['consumables', 'Consumables']].map(([v, n]) => `<button data-view="${v}"${now === v ? ' aria-current="page"' : ''}>${n}</button>`).join('')}</nav>`;
+  const tabs = `<nav class="tabs" aria-label="Screens">${[['summary', 'Summary'], ['debuffs', 'Debuffs'], ['raid', 'Consumable summary'], ['consumables', 'Consumables']].map(([v, n]) => `<button data-view="${v}"${now === v ? ' aria-current="page"' : ''}>${n}</button>`).join('')}</nav>`;
   if (now === 'summary') return head + tabs + filters + notes + (rows.length ? nightSummary() : '<p>No pulls match these filters.</p>');
+  if (now === 'raid') return head + tabs + filters + notes + (rows.length ? raidHtml(eaten, shownPulls(), shownPeople(), report.roles, { minMs: l.min * 1000, withTrash: withTrash(), slackingBelow: DEFAULTS.slackingBelow }) : '<p>No pulls match these filters.</p>');
   if (food) return head + tabs + filters + notes + foodHtml();
   if (state.fight) return head + tabs + filters + notes + detailHtml() + matchedHtml();
   return head + tabs + filters + notes + (rows.length ? gridHtml(rows) : '<p>No pulls match these filters.</p>') + matchedHtml();

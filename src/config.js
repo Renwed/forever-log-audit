@@ -10,6 +10,7 @@ export const DEFAULTS = {
   green: 90,       // uptime % at or above this is green
   yellow: 70,      // at or above this is yellow, below it is red
   minSeconds: 20,  // shorter pulls are listed but left out of averages
+  slackingBelow: 70,  // consumable summary: a score under this counts as slacking
 };
 
 // 3) Tracked debuffs.

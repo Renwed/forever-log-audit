@@ -119,7 +119,8 @@ export function buildConsumables(report) {
           const cast = uses.filter(u => u.player === player && u.name === c.name && u.at < f.startTime && f.startTime - u.at <= window).at(-1);
           const running = carried.has(ck) && f.startTime - carried.get(ck) <= window;
           if (cast?.phase === 'trash' && !running) Object.assign(cast, { phase: 'pre', trashFight: cast.fight, fight: f.id, t: cast.at - f.startTime });
-          else if (!cast && !running) uses.push({ player, fight: f.id, at: f.startTime, t: null, phase: 'pre', cat: c.cat, name: c.name, school: c.school });
+          // An earlier pull's potion only explains this buff if it was still running when that pull ended.
+          else if (cast?.phase !== 'trash' && !running) uses.push({ player, fight: f.id, at: f.startTime, t: null, phase: 'pre', cat: c.cat, name: c.name, school: c.school });
         }
         if (r.segments.at(-1)?.e === f.endTime) carried.set(ck, f.endTime); else carried.delete(ck);
       }
