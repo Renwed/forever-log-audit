@@ -156,8 +156,9 @@ button:disabled { opacity: .4; cursor: default; border-color: var(--line); }
   .raid td::before { content: attr(data-label); color: var(--soft); }
   .raid td > * { grid-column: 2; }
 }
-.raid.enchants th:nth-child(1) { width: 14%; } .raid.enchants th:nth-child(2) { width: 8%; } .raid.enchants th:nth-child(3) { width: 8%; }
-.raid.enchants th:nth-child(4) { width: 31%; } .raid.enchants th:nth-child(5) { width: 15%; } .raid.enchants th:nth-child(6) { width: 11%; }
+.raid.enchants th:nth-child(1) { width: 14%; } .raid.enchants th:nth-child(2) { width: 7%; } .raid.enchants th:nth-child(3) { width: 7%; }
+.raid.enchants th:nth-child(4) { width: 28%; } .raid.enchants th:nth-child(5) { width: 15%; } .raid.enchants th:nth-child(6) { width: 29%; }
+.chip.high { background: #3d2a08; color: #ffd36b; border: 1px solid #a37a24; }
 .gear { margin: 0 !important; padding: 0; }
 .gear summary { cursor: pointer; color: var(--soft); font-size: 12px; margin-top: 4px; }
 .gear ul { margin: 4px 0 0; padding-left: 18px; }
