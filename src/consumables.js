@@ -6,6 +6,7 @@ import { buildSegments, periods, duration } from './uptime.js';
 
 const DEFAULT_LASTS = { offensive: 60, protection: 3600 };
 const COUNTED = ['offensive', 'protection', 'mana', 'health', 'healthstone', 'rune', 'other'];
+const POTIONS = ['offensive', 'protection', 'mana', 'health'];
 const AT_PULL = ['flask', 'elixir', 'food', 'other'];
 
 const byId = new Map(), byName = new Map();
@@ -90,6 +91,8 @@ export function buildConsumables(report) {
     g.events.push({ timestamp: e.timestamp, type: asDebuff[e.type], sourceID: 0, abilityGameID: c.name });
   }
 
+  const died = new Map();
+  for (const e of report.playerDeaths || []) { const k = `${e.fight}:${e.targetID}`; died.set(k, [...(died.get(k) || []), e.timestamp - fights.get(e.fight).startTime]); }
   const infos = new Map(report.info.map(i => [`${i.fight}:${i.sourceID}`, i]));
   const state = new Map();     // `${fight}:${player}` -> what they had
   const carried = new Map();   // potion buffs still running when the last pull ended
@@ -102,7 +105,7 @@ export function buildConsumables(report) {
       const g = groups.get(c.name) ?? { c, events: [] };
       groups.set(c.name, { ...g, aura: true });
     }
-    const s = { known: !!info?.auras, flask: [], elixir: [], food: [], other: [], weapons: info?.weapons ? [weaponState(info.weapons[0], 'Main'), weaponState(info.weapons[1], 'Off')].filter(Boolean) : null };
+    const s = { died: died.get(k) || [], known: !!info?.auras, flask: [], elixir: [], food: [], other: [], weapons: info?.weapons ? [weaponState(info.weapons[0], 'Main'), weaponState(info.weapons[1], 'Off')].filter(Boolean) : null };
     for (const w of s.weapons || []) if (w.state === 'unmapped') note(`enchant ${w.enchant}`, `Weapon enchant ${w.enchant}`, 'weapon at pull', player);
     for (const { c, events, aura } of groups.values()) {
       const seed = aura ? [{ key: `${c.name}:0`, spell: c.name, owner: 0, stacks: null }] : [];
@@ -161,6 +164,8 @@ export function playerTotals(data, player, pulls, minMs, withTrash) {
   const known = counted.map(f => data.state.get(`${f.id}:${player}`)).filter(s => s.known);
   out.elixirs = known.length ? known.reduce((n, s) => n + s.elixir.filter(b => b.atPull).length, 0) / known.length : null;
   const ids = new Set(mine.map(f => f.id));
+  const potted = new Set(data.uses.filter(u => u.player === player && u.phase !== 'trash' && POTIONS.includes(u.cat)).map(u => u.fight));
+  out.potted = { yes: counted.filter(f => potted.has(f.id)).length, of: counted.length };
   const uses = data.uses.filter(u => u.player === player && (u.phase === 'trash' ? withTrash : ids.has(u.fight)));
   for (const cat of COUNTED) {
     const l = uses.filter(u => u.cat === cat);

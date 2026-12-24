@@ -27,6 +27,7 @@ function writeUrl(changes, push = false) {
   const q = new URLSearchParams(KEYS.filter(k => state[k]).map(k => [k, state[k]]));
   history[push ? 'pushState' : 'replaceState'](null, '', location.pathname + (q.size ? `?${q}` : ''));
 }
+const FILTERS = ['result', 'boss', 'class', 'player'];
 const setting = (key, fallback) => { const n = Number(state[key]); return state[key] !== '' && Number.isFinite(n) ? n : fallback; };
 const limits = () => ({ green: setting('green', DEFAULTS.green), yellow: setting('yellow', DEFAULTS.yellow), min: setting('min', DEFAULTS.minSeconds) });
 
@@ -79,6 +80,7 @@ function draw() {
   drawAccount();
   $('main').innerHTML = report ? reportHtml() : introHtml();
   $('footer').innerHTML = report ? footerHtml() : '';
+  document.title = report ? `${report.meta.title} – Forever Log Audit` : 'Forever Log Audit';
 }
 
 function drawAccount() {
@@ -94,7 +96,7 @@ function introHtml() {
     <li>Copy the client ID into <code>src/config.js</code>, between the quotes on the <code>CLIENT_ID</code> line. Save, then reload this page.</li></ol>
     <p><a href="?demo=1">Look around with sample data first</a></p></section>`;
   return `<section class="intro"><h2>Audit a raid night</h2>
-    <p>${getToken() ? 'Paste a report link above to see boss debuff uptime for every pull.' : 'Sign in with Warcraft Logs, then paste a report link to see boss debuff uptime for every pull.'}</p>
+    <p>${getToken() ? 'Paste a report link above to see boss debuff uptime and raid consumables for every pull.' : 'Sign in with Warcraft Logs, then paste a report link to see boss debuff uptime and raid consumables for every pull.'}</p>
     <p><a href="?demo=1">Look around with sample data</a></p></section>`;
 }
 
@@ -127,7 +129,7 @@ function cellHtml(c, d, beside) {
   if (c.state === 'unknown') return '<td class="cell none">Unknown</td>';
   if (c.state === 'na') return '<td class="cell none">–</td>';
   const p = pct(c), extra = [];
-  if (d.maxStacks) extra.push(`${d.maxStacks} stacks ${c.unknownStacks ? '≥ ' : ''}${num((100 * c.fullActive) / c.window)}`);
+  if (d.maxStacks) { const full = (100 * c.fullActive) / c.window; extra.push(`<span class="stack ${colour(full, limits())}">${d.maxStacks} stacks ${c.unknownStacks ? '≥ ' : ''}${num(full)}</span>`); }
   if (beside && beside.state === 'ok' && beside.active) extra.push(`Expose ${num(pct(beside))}`);
   return `<td class="cell ${colour(p, limits())}">${num(p)}${extra.map(x => `<small>${x}</small>`).join('')}</td>`;
 }
@@ -155,6 +157,7 @@ function reportHtml() {
     <label>Yellow from %<input type="number" min="0" max="100" data-set="yellow" value="${l.yellow}"></label>`}
     <label>Average pulls over (s)<input type="number" min="0" data-set="min" value="${l.min}"></label>
     ${now !== 'debuffs' ? '' : `<label class="tick"><input type="checkbox" data-set="adds"${state.adds ? ' checked' : ''}>Show adds</label>`}
+    ${FILTERS.some(k => state[k]) ? '<button data-do="clear">Clear filters</button>' : ''}
   </div>`;
   const head = `<div class="title"><h2>${esc(report.meta.title)}</h2><span class="soft">${esc(when)}</span>
     ${state.demo ? '' : `<a href="${SITE}/reports/${esc(state.report)}" target="_blank" rel="noopener">Open on Warcraft Logs</a><button class="link" data-do="refresh">Reload from Warcraft Logs</button>`}
@@ -167,7 +170,8 @@ function reportHtml() {
   const tabs = `<nav class="tabs" aria-label="Screens">${[['summary', 'Summary'], ['debuffs', 'Debuffs'], ['consumables', 'Consumables']].map(([v, n]) => `<button data-view="${v}"${now === v ? ' aria-current="page"' : ''}>${n}</button>`).join('')}</nav>`;
   if (now === 'summary') return head + tabs + filters + notes + (rows.length ? nightSummary() : '<p>No pulls match these filters.</p>');
   if (food) return head + tabs + filters + notes + foodHtml();
-  return head + tabs + filters + notes + (rows.length ? gridHtml(rows) : '<p>No pulls match these filters.</p>') + detailHtml() + matchedHtml();
+  if (state.fight) return head + tabs + filters + notes + detailHtml() + matchedHtml();
+  return head + tabs + filters + notes + (rows.length ? gridHtml(rows) : '<p>No pulls match these filters.</p>') + matchedHtml();
 }
 
 // Pulls and players left after the filters, for the consumables screens.
@@ -188,7 +192,7 @@ function nightSummary() {
   const s = buildSummary({ ...nightData(), debuffs: COLUMNS });
   const filter = [{ kills: 'kills only', wipes: 'wipes only' }[state.result], state.boss && view.rows[0].fight.name, state.class, state.player && view.players.find(p => String(p.id) === state.player)?.name].filter(Boolean).join(', ');
   const discord = discordText(s, { title: report.meta.title, date: day(), filter, link: state.demo ? '' : `${SITE}/reports/${state.report}` });
-  return summaryHtml(s, { limits: limits(), filtered: !!view.owners, trash: withTrash(), discord });
+  return summaryHtml(s, { limits: limits(), filtered: !!view.owners, trash: withTrash(), discord, actors: view.actors });
 }
 
 function download(name, text) {
@@ -213,12 +217,14 @@ function gridHtml(rows) {
   const groups = Map.groupBy ? Map.groupBy(rows, r => r.fight.encounterID) : rows.reduce((m, r) => m.set(r.fight.encounterID, [...(m.get(r.fight.encounterID) || []), r]), new Map());
   let body = `<tr class="night"><th scope="row">Average, weighted by time</th>${averages(rows)}</tr>`;
   for (const list of groups.values()) {
-    body += `<tr class="boss"><th scope="row">${esc(list[0].fight.name)}</th>${averages(list)}</tr>`;
+    // With a single pull the average would only repeat it, so the name goes on the pull's own row.
+    const single = list.filter(r => r.kind === 'boss' || r.kind === 'group').length === 1;
+    if (!single) body += `<tr class="boss"><th scope="row">${esc(list[0].fight.name)}</th>${averages(list)}</tr>`;
     for (const r of list) {
       const f = r.fight, short = duration(f) < limits().min * 1000;
       const under = r.kind === 'part' || r.kind === 'add';
-      body += `<tr class="${under ? 'under ' : ''}${short ? 'short ' : ''}${String(f.id) === state.fight ? 'picked' : ''}"><th scope="row">
-        ${under ? esc(r.name) : `<button class="link" data-fight="${f.id}">Pull ${r.pull}</button> ${outcome(f)} ${clock(duration(f))}`}
+      body += `<tr class="${under ? 'under ' : ''}${short ? 'short ' : ''}"><th scope="row">
+        ${under ? esc(r.name) : `${single ? `<span class="bossname">${esc(f.name)}</span>` : ''}<button class="link" data-fight="${f.id}">Pull ${r.pull}</button> ${outcome(f)} ${clock(duration(f))}`}
         ${r.kind === 'group' || (r.guessed && !under) ? `<br><span class="soft">${esc(r.name)}</span>` : ''}${r.guessed && !under ? ' <span class="soft">(boss guessed)</span>' : ''}
         ${short && !under ? '<br><span class="soft">Not in averages</span>' : ''}</th>
         ${COLUMNS.map(d => cellHtml(cells.get(r)[d.key], d, beside[d.key] && view.get(r, beside[d.key]))).join('')}</tr>`;
@@ -236,7 +242,11 @@ function measured(r, f) {
 function detailHtml() {
   if (!state.fight) return '';
   const rows = view.rows.filter(r => String(r.fight.id) === state.fight);
-  if (!rows.length) return `<section class="detail" id="detail"><p>Fight ${esc(state.fight)} is not a boss pull, or the filters hide it.</p></section>`;
+  const back = '<button data-fight="">All pulls</button>';
+  if (!rows.length) return `<section class="detail" id="detail"><div class="title">${back}</div><p>Fight ${esc(state.fight)} is not a boss pull, or the filters hide it.</p></section>`;
+  const list = shownPulls(), at = list.findIndex(x => String(x.id) === state.fight);
+  const step = (x, text) => (x ? `<button data-fight="${x.id}" title="${esc(x.name)}">${text}</button>` : `<button disabled>${text}</button>`);
+  const site = state.demo ? '' : `<a href="${SITE}/reports/${esc(state.report)}?fight=${rows[0].fight.id}" target="_blank" rel="noopener">This pull on Warcraft Logs</a>`;
   const f = rows[0].fight, len = duration(f);
   const fact = (name, value) => `<span><span>${name}</span> ${value}</span>`;
   const bar = (row, d, c) => {
@@ -264,9 +274,10 @@ function detailHtml() {
     ].filter(Boolean).join('');
     return `<div class="debuff"><div><b>${esc(d.label)}</b>${num(pct(c))}</div><div>${bar(row, d, c)}<div class="facts">${facts}</div></div></div>`;
   };
-  return `<section class="detail" id="detail"><div class="title"><h2>${esc(f.name)}, pull ${rows[0].pull}</h2><span>${outcome(f)} ${clock(len)}</span><button class="link" data-fight="">Close</button></div>
+  return `<section class="detail" id="detail"><div class="title">${back}${step(list[at - 1], '← Previous pull')}${step(list[at + 1], 'Next pull →')}${site}</div>
+    <div class="title"><h2>${esc(f.name)}, pull ${rows[0].pull}</h2><span>${outcome(f)} ${clock(len)}</span></div>
     ${rows[0].idle?.length ? `<p class="soft">In the log but never fought on this pull: ${esc(rows[0].idle.join(', '))}.</p>` : ''}
-    ${rows.map(r => `<h3>${esc(r.name)}</h3>${r.kind !== 'add' ? `<p class="soft">${r.kind === 'group' ? 'On any of the bosses. ' : ''}${measured(r, f)}</p><div class="debuff"><span></span><div class="axis"><span>0:00</span><span>${clock(len / 2)}</span><span>${clock(len)}</span></div></div>` : ''}${DEBUFFS.map(d => one(r, d)).join('')}`).join('')}${pullTable(eaten, f, shownPeople())}</section>`;
+    ${rows.map(r => `${r.kind === 'part' ? `<details class="part"><summary>${esc(r.name)} on its own</summary>` : `<h3>${esc(r.name)}</h3>`}${r.kind !== 'add' ? `<p class="soft">${r.kind === 'group' ? 'On any of the bosses. ' : ''}${measured(r, f)}</p><div class="debuff"><span></span><div class="axis"><span>0:00</span><span>${clock(len / 2)}</span><span>${clock(len)}</span></div></div>` : ''}${DEBUFFS.map(d => one(r, d)).join('')}${r.kind === 'part' ? '</details>' : ''}`).join('')}${pullTable(eaten, f, shownPeople())}</section>`;
 }
 
 function matchedHtml() {
@@ -288,9 +299,10 @@ document.addEventListener('click', async e => {
   if (b.dataset.fight != null) {
     writeUrl({ fight: b.dataset.fight, view: 'debuffs' }, true);
     draw();
-    return $('detail')?.scrollIntoView({ block: 'start' });
+    return scrollTo(0, 0);
   }
   const act = b.dataset.do;
+  if (act === 'clear') { writeUrl(Object.fromEntries(FILTERS.map(k => [k, '']))); return draw(); }
   if (act === 'signin') return signIn().catch(err => say(err.message, true));
   if (act === 'signout') { signOut(); await cacheClear(); report = null; say('Signed out. Saved reports were removed from this browser.'); return draw(); }
   if (act === 'refresh') return open(true);
@@ -310,7 +322,7 @@ document.addEventListener('change', async e => {
   const key = e.target.dataset.set;
   if (!key) return;
   if (busy) return draw();
-  writeUrl({ [key]: e.target.type === 'checkbox' ? (e.target.checked ? '1' : '') : e.target.value, ...(key === 'class' && { player: '' }) });
+  writeUrl({ [key]: e.target.type === 'checkbox' ? (e.target.checked ? '1' : '') : e.target.value, ...(key === 'class' && { player: '' }), ...((key === 'boss' || key === 'result') && { fight: '' }) });
   if (key === 'adds' && state.adds) return open();
   draw();
   document.querySelector(`[data-set="${key}"]`)?.focus();

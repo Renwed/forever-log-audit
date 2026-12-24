@@ -26,7 +26,7 @@ export function debuffCsv({ rows, get, debuffs, minMs }) {
 }
 
 export function consumableCsv({ data, pulls, people, pullNo, fights, trash }) {
-  const head = ['Fight', 'Pull', 'Result', 'Length (s)', 'Player', 'Class', 'Flask at pull', 'Flask', 'Flask uptime %', 'Food at pull', 'Food', 'Food uptime %', 'Weapon at pull', 'Main hand', 'Off hand', 'Elixirs', 'Other buffs at pull', ...USES.map(u => u[1])];
+  const head = ['Fight', 'Pull', 'Result', 'Length (s)', 'Player', 'Class', 'Flask at pull', 'Flask', 'Flask uptime %', 'Food at pull', 'Food', 'Food uptime %', 'Weapon at pull', 'Main hand', 'Off hand', 'Elixirs', 'Other buffs at pull', 'Died at', ...USES.map(u => u[1])];
   const uses = (list, cat) => list.filter(u => u.cat === cat).map(u => `${u.name}${u.school ? ` (${u.school})` : ''} ${u.phase === 'pre' ? 'pre-pull' : clock(u.t)}`).join('; ');
   const names = (l, start) => l.filter(b => !start || b.atPull).map(b => b.name).join('; ');
   const lines = [head];
@@ -36,14 +36,14 @@ export function consumableCsv({ data, pulls, people, pullNo, fights, trash }) {
     const used = data.uses.filter(u => u.player === p.id && u.fight === f.id && u.phase !== 'trash');
     const buff = k => [atPull(s, k), names(s[k]), s.known || s[k].length ? round(100 * kindUptime(s, k, f)) : ''];
     const hand = h => { const w = s.weapons?.find(x => x.hand === h); return w ? w.name ?? w.state : ''; };
-    lines.push([f.name, pullNo.get(f.id), result(f), seconds(f), p.name, p.subType, ...buff('flask'), ...buff('food'), atPull(s, 'weapon'), hand('Main'), hand('Off'), names(s.elixir), names(s.other, true), ...USES.map(([k]) => uses(used, k))]);
+    lines.push([f.name, pullNo.get(f.id), result(f), seconds(f), p.name, p.subType, ...buff('flask'), ...buff('food'), atPull(s, 'weapon'), hand('Main'), hand('Off'), names(s.elixir), names(s.other, true), s.died.map(clock).join('; '), ...USES.map(([k]) => uses(used, k))]);
   }
   if (trash) {
     const groups = new Map();
     for (const u of data.uses) if (u.phase === 'trash') { const k = `${u.fight}:${u.player}`; groups.set(k, [...(groups.get(k) || []), u]); }
     for (const list of groups.values()) {
       const p = people.find(x => x.id === list[0].player), f = fights.get(list[0].fight);
-      if (p) lines.push([f?.name ?? 'Trash', '', 'Trash', f ? seconds(f) : '', p.name, p.subType, ...Array(11).fill(''), ...USES.map(([k]) => uses(list, k))]);
+      if (p) lines.push([f?.name ?? 'Trash', '', 'Trash', f ? seconds(f) : '', p.name, p.subType, ...Array(12).fill(''), ...USES.map(([k]) => uses(list, k))]);
     }
   }
   return toCsv(lines);
@@ -57,7 +57,7 @@ export function discordText(s, { title, date, link, filter }) {
   const debuffs = s.averages.filter(a => a.state === 'ok').map(a => `${a.d.short} ${p(a.uptime)}${a.full != null ? ` (${a.d.maxStacks} stacks ${p(a.full)})` : ''}`).join(', ');
   const at = KINDS.map(([k, n]) => { const t = s.totals[k]; return `${n} ${t.yes}/${t.yes + t.no + t.unknown}${t.unknown ? ` (${t.unknown} unknown)` : ''}`; }).join(', ');
   const used = USES.map(([k, n]) => { const t = s.totals[k]; return t.combat + t.pre + t.trash ? `${n} ${t.combat + t.pre}${t.pre ? ` (${t.pre} pre-pull)` : ''}${t.trash ? ` +${t.trash} trash` : ''}` : ''; }).filter(Boolean).join(', ');
-  const top = [`**${plain(title)}** (${date})`, `${s.kills} kills, ${s.wipes} wipes${filter ? `. Showing: ${plain(filter)}` : ''}`, '', `**Average debuff uptime:** ${debuffs || 'none'}`, `**At pull:** ${at}`, `**Used:** ${used || 'nothing logged'}`];
+  const top = [`**${plain(title)}** (${date})`, `${s.kills} kills, ${s.wipes} wipes${filter ? `. Showing: ${plain(filter)}` : ''}`, '', ...(debuffs ? [`**Average debuff uptime:** ${debuffs}`] : []), `**At pull:** ${at}`, `**Used:** ${used || 'nothing logged'}`];
   const problems = s.problems.map((x, i) => `${i + 1}. ${plain(x.title)}, ${plain(x.text)}`);
   const end = link ? ['', `<${link}>`] : [];
   const build = () => [...top, ...(problems.length ? ['', '**Biggest problems**', ...problems] : []), ...end].join('\n');

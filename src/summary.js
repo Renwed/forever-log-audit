@@ -16,8 +16,12 @@ export function buildSummary({ rows, get, debuffs, pulls, people, data, green, m
     const cells = counted.map(r => ({ row: r, c: get(r, d) })).filter(x => x.c.state === 'ok');
     const field = d.maxStacks ? 'fullActive' : 'active';
     const value = c => (d.maxStacks ? (100 * c.fullActive) / c.window : pct(c));
+    const by = {};
+    for (const x of cells) for (const [id, ms] of Object.entries(x.c.share || {})) by[id] = (by[id] || 0) + ms;
+    const all = Object.values(by).reduce((n, v) => n + v, 0);
+    const who = Object.entries(by).sort((x, y) => y[1] - x[1]).map(([id, ms]) => ({ id: +id, share: (100 * ms) / all }));
     const worst = cells.reduce((a, b) => (!a || value(b.c) < value(a.c) ? b : a), null);
-    return { d, uptime: average(cells.map(x => x.c)), full: d.maxStacks ? average(cells.map(x => x.c), 'fullActive') : null, ranked: average(cells.map(x => x.c), field),
+    return { d, who, uptime: average(cells.map(x => x.c)), full: d.maxStacks ? average(cells.map(x => x.c), 'fullActive') : null, ranked: average(cells.map(x => x.c), field),
       time: cells.reduce((n, x) => n + x.c.window, 0), worst: worst && { fight: worst.row.fight, pull: worst.row.pull, value: value(worst.c) },
       state: cells.length ? 'ok' : counted.length && counted.every(r => get(r, d).state === 'none') ? 'none' : 'unknown' };
   });
@@ -26,10 +30,10 @@ export function buildSummary({ rows, get, debuffs, pulls, people, data, green, m
   const allTime = counted.reduce((n, r) => n + duration(r.fight), 0);
   if (rankDebuffs) for (const a of averages) {
     if (a.ranked == null || a.ranked >= green) continue;
-    problems.push({ kind: 'debuff', score: (green - a.ranked) * Math.min(1, a.time / allTime), title: a.d.maxStacks ? `${a.d.label} at ${a.d.maxStacks} stacks` : a.d.label, text: `${a.ranked.toFixed(1)}% average, target ${green}%`, worst: a.worst });
+    problems.push({ kind: 'debuff', score: (green - a.ranked) * Math.min(1, a.time / allTime), title: a.d.maxStacks ? `${a.d.label} at ${a.d.maxStacks} stacks` : a.d.label, text: `${a.ranked.toFixed(1)}% average, target ${green}%`, worst: a.worst, who: a.who });
   }
 
-  const totals = { elixirs: null };
+  const totals = { elixirs: null, potted: { yes: 0, of: 0 } };
   for (const [k] of KINDS) totals[k] = { yes: 0, no: 0, unknown: 0 };
   for (const [k] of USES) totals[k] = { combat: 0, pre: 0, trash: 0 };
   const long = pulls.filter(f => duration(f) >= minMs);
@@ -37,6 +41,7 @@ export function buildSummary({ rows, get, debuffs, pulls, people, data, green, m
   for (const p of people) {
     const t = playerTotals(data, p.id, pulls, minMs, trash);
     for (const [k] of [...KINDS, ...USES]) for (const part in totals[k]) totals[k][part] += t[k][part];
+    totals.potted.yes += t.potted.yes; totals.potted.of += t.potted.of;
     for (const f of long) {
       const s = data.state.get(`${f.id}:${p.id}`);
       if (s?.known) { seen++; elixirs += s.elixir.filter(b => b.atPull).length; }

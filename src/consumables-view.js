@@ -1,5 +1,5 @@
 // The consumables screens: night totals, one pull, and one player.
-import { esc, clock, outcome } from './format.js';
+import { esc, clock, outcome, classOf } from './format.js';
 import { atPull, kindUptime, playerTotals } from './consumables.js';
 import { duration } from './uptime.js';
 
@@ -10,7 +10,9 @@ const GAPS = 'Warcraft Logs records nothing between fights. Something used there
 const when = u => (u.phase === 'pre' ? (u.t == null ? 'pre-pull' : `pre-pull, ${clock(-u.t)} before`) : clock(u.t));
 const useText = u => `${esc(u.name)}${u.school ? ` (${esc(u.school)})` : ''} <span class="soft">${when(u)}</span>`;
 const th = list => list.map(t => `<th scope="col">${t}</th>`).join('');
-const playerLink = p => `<button class="link" data-player="${p.id}">${esc(p.name)}</button><br><span class="soft">${esc(p.subType)}</span>`;
+const playerLink = p => `<button class="link${classOf(p)}" data-player="${p.id}">${esc(p.name)}</button><br><span class="soft">${esc(p.subType)}</span>`;
+
+const deathText = s => (s.died.length ? `<br><span class="wipe">Died ${s.died.map(clock).join(', ')}</span>` : '');
 
 // What a player had at one pull: flask, food, weapons, elixirs.
 function buffCells(s, f) {
@@ -30,10 +32,10 @@ export function pullTable(data, f, people) {
   const rows = people.filter(p => f.friendlyPlayers?.includes(p.id)).map(p => {
     const s = data.state.get(`${f.id}:${p.id}`), uses = data.uses.filter(u => u.player === p.id && u.fight === f.id && u.phase !== 'trash');
     const cell = cat => `<td>${[...(cat === 'other' ? otherBuffs(s) : []), ...uses.filter(u => u.cat === cat).map(useText)].join('<br>') || '<span class="soft">–</span>'}</td>`;
-    return `<tr><th scope="row">${playerLink(p)}</th>${buffCells(s, f)}${USES.map(([c]) => cell(c)).join('')}</tr>`;
+    return `<tr><th scope="row">${playerLink(p)}${deathText(s)}</th>${buffCells(s, f)}${USES.map(([c]) => cell(c)).join('')}</tr>`;
   });
   return `<h3>Consumables on this pull</h3><div class="scroll" tabindex="0" aria-label="Consumables on this pull"><table class="grid food"><thead><tr>${th(['Player', 'Flask', 'Food', 'Weapon', 'Elixirs', ...USES.map(u => u[1])])}</tr></thead><tbody>${rows.join('')}</tbody></table></div>
-    <p class="soft">Percentages are how long the buff was up during the pull. ${GAPS}</p>`;
+    <p class="soft">Percentages are how long the buff was up during the pull. Dying removes elixirs, but not flasks or food. ${GAPS}</p>`;
 }
 
 export function nightTable(data, pulls, people, ctx) {
@@ -48,18 +50,19 @@ export function nightTable(data, pulls, people, ctx) {
     const extra = [c.pre && `${c.pre} pre-pull`, c.trash && `+${c.trash} on trash`].filter(Boolean).map(x => `<small>${x}</small>`).join('');
     return `<td>${main || extra ? main : '<span class="soft">0</span>'}${extra}</td>`;
   };
-  const sum = {};
+  const sum = {}, pots = { yes: 0, of: 0 };
   const rows = people.map(p => {
     const t = playerTotals(data, p.id, pulls, min, ctx.trash);
     if (!t.pulls) return '';
+    pots.yes += t.potted.yes; pots.of += t.potted.of;
     for (const [c] of USES) for (const k of ['combat', 'pre', 'trash']) (sum[c] ??= { combat: 0, pre: 0, trash: 0 })[k] += t[c][k];
     for (const c of ['flask', 'food', 'weapon']) for (const k of ['yes', 'no', 'unknown']) (sum[c] ??= { yes: 0, no: 0, unknown: 0, uptime: null })[k] += t[c][k];
-    return `<tr><th scope="row">${playerLink(p)}</th>${kind(t.flask)}${kind(t.food)}${kind(t.weapon, false)}<td>${t.elixirs == null ? UNKNOWN : t.elixirs.toFixed(1)}</td>${USES.map(([c]) => count(t[c])).join('')}</tr>`;
+    return `<tr><th scope="row">${playerLink(p)}</th>${kind(t.flask)}${kind(t.food)}${kind(t.weapon, false)}<td>${t.elixirs == null ? UNKNOWN : t.elixirs.toFixed(1)}</td><td>${t.potted.of ? `${t.potted.yes} of ${t.potted.of}` : '–'}</td>${USES.map(([c]) => count(t[c])).join('')}</tr>`;
   }).join('');
   if (!rows) return '<p>No players match these filters.</p>';
-  const total = `<tr class="night"><th scope="row">Everyone</th>${kind(sum.flask)}${kind(sum.food)}${kind(sum.weapon, false)}<td></td>${USES.map(([c]) => count(sum[c])).join('')}</tr>`;
-  return `<div class="scroll" tabindex="0" aria-label="Consumables for the night"><table class="grid food"><thead><tr>${th(['Player', 'Flask at pull', 'Food at pull', 'Weapon at pull', 'Elixirs per pull', ...USES.map(u => u[1])])}</tr></thead><tbody>${total}${rows}</tbody></table></div>
-    <p class="soft">Red means it was missing on at least one pull. "Weapon at pull" needs an oil, stone or poison on every weapon. Choose a player to see their whole night.${ctx.trash ? '' : ' Trash is left out while you filter by pull type or boss.'}</p><p class="soft">${GAPS}</p>${unmappedHtml(data, ctx.actors)}`;
+  const total = `<tr class="night"><th scope="row">Everyone</th>${kind(sum.flask)}${kind(sum.food)}${kind(sum.weapon, false)}<td></td><td>${pots.yes} of ${pots.of}</td>${USES.map(([c]) => count(sum[c])).join('')}</tr>`;
+  return `<div class="scroll" tabindex="0" aria-label="Consumables for the night"><table class="grid food"><thead><tr>${th(['Player', 'Flask at pull', 'Food at pull', 'Weapon at pull', 'Elixirs per pull', 'Pulls with a potion', ...USES.map(u => u[1])])}</tr></thead><tbody>${total}${rows}</tbody></table></div>
+    <p class="soft">Red means it was missing on at least one pull. "Weapon at pull" needs an oil, stone or poison on every weapon. "Pulls with a potion" counts pulls with an offensive, protection, mana or health potion. Choose a player to see their whole night.${ctx.trash ? '' : ' Trash is left out while you filter by pull type or boss.'}</p><p class="soft">${GAPS}</p>${unmappedHtml(data, ctx.actors)}`;
 }
 
 export function playerView(data, pulls, player, ctx) {
@@ -67,10 +70,10 @@ export function playerView(data, pulls, player, ctx) {
   const uses = data.uses.filter(u => u.player === player.id);
   const rows = mine.map(f => {
     const s = data.state.get(`${f.id}:${player.id}`), used = uses.filter(u => u.fight === f.id && u.phase !== 'trash');
-    return `<tr><th scope="row"><button class="link" data-fight="${f.id}">${esc(f.name)}</button><br>${outcome(f)} ${clock(duration(f))}${duration(f) < ctx.min * 1000 ? '<br><span class="soft">Not in averages</span>' : ''}</th>${buffCells(s, f)}<td>${[...otherBuffs(s), ...used.map(useText)].join('<br>') || '<span class="soft">Nothing</span>'}</td></tr>`;
+    return `<tr><th scope="row"><button class="link" data-fight="${f.id}">${esc(f.name)}</button><br>${outcome(f)} ${clock(duration(f))}${duration(f) < ctx.min * 1000 ? '<br><span class="soft">Not in averages</span>' : ''}${deathText(s)}</th>${buffCells(s, f)}<td>${[...otherBuffs(s), ...used.map(useText)].join('<br>') || '<span class="soft">Nothing</span>'}</td></tr>`;
   }).join('');
   const trash = ctx.trash ? uses.filter(u => u.phase === 'trash') : [];
-  return `<div class="title"><h2>${esc(player.name)}</h2><span class="soft">${esc(player.subType)}</span><button class="link" data-player="">All players</button></div>
+  return `<div class="title"><h2 class="${classOf(player).trim()}">${esc(player.name)}</h2><span class="soft">${esc(player.subType)}</span><button class="link" data-player="">All players</button></div>
     ${nightTableRow(data, pulls, player, ctx)}
     <p class="soft">Healthstones, Dark Runes and Demonic Runes share one cooldown, so using one means less of the other. Mana gems and Thistle Tea share it too.</p>
     <div class="scroll" tabindex="0" aria-label="Every pull for this player"><table class="grid food"><thead><tr>${th(['Pull', 'Flask', 'Food', 'Weapon', 'Elixirs', 'Used'])}</tr></thead><tbody>${rows}</tbody></table></div>
@@ -81,6 +84,7 @@ export function playerView(data, pulls, player, ctx) {
 function nightTableRow(data, pulls, player, ctx) {
   const t = playerTotals(data, player.id, pulls, ctx.min * 1000, ctx.trash);
   const parts = [['Flask', t.flask], ['Food', t.food], ['Weapon', t.weapon]].map(([n, k]) => `<span><span>${n} at pull</span> ${k.yes} of ${k.yes + k.no + k.unknown}${k.unknown ? ` (${k.unknown} unknown)` : ''}</span>`);
+  parts.push(`<span><span>Pulls with a potion</span> ${t.potted.yes} of ${t.potted.of}</span>`);
   for (const [c, n] of USES) { const k = t[c]; parts.push(`<span><span>${n}</span> ${k.combat + k.pre}${k.pre ? ` (${k.pre} pre-pull)` : ''}${k.trash ? ` +${k.trash} trash` : ''}</span>`); }
   return `<div class="facts big">${parts.join('')}</div>`;
 }

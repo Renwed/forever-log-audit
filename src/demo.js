@@ -46,5 +46,6 @@ export function demoReport() {
     if (id === 3) casts.push({ timestamp: f.startTime + 60000, type: 'cast', sourceID: id, abilityGameID: 27869, fight: f.id });
     if (id === 1) buffs.push({ timestamp: f.startTime + 9000, type: 'removebuff', sourceID: 1, targetID: 1, abilityGameID: 1251940, fight: f.id });
   }
-  return { info, casts, buffs, fights, actors, abilities, debuffs, deaths, hits, adds, fromCache: true, meta: { code: '', title: 'Sample raid (made-up data)', startTime: 1798100000000 } };
+  const playerDeaths = [{ fight: 2, targetID: 2, timestamp: fights[1].startTime + 40000 }];
+  return { info, casts, buffs, playerDeaths, fights, actors, abilities, debuffs, deaths, hits, adds, fromCache: true, meta: { code: '', title: 'Sample raid (made-up data)', startTime: 1798100000000 } };
 }

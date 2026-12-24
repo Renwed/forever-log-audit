@@ -62,7 +62,7 @@ export async function loadReport(code, say, fresh = false) {
   if (meta.archiveStatus?.isArchived && !meta.archiveStatus.isAccessible) throw new Error('This report is archived. Your account needs archive access to read it.');
 
   // The cached copy is used only if the report and the tracked spells are unchanged.
-  const stamp = JSON.stringify([2, meta.revision, meta.segments, meta.endTime, DEBUFFS.map(d => d.names), CONSUMABLES, NOT_CONSUMABLES]);
+  const stamp = JSON.stringify([3, meta.revision, meta.segments, meta.endTime, DEBUFFS.map(d => d.names), CONSUMABLES, NOT_CONSUMABLES]);
   const cached = fresh ? null : await cacheGet(code);
   if (cached?.stamp === stamp) return { ...cached, meta, fromCache: true };
 
@@ -71,7 +71,7 @@ export async function loadReport(code, say, fresh = false) {
   const fights = body.fights || [];
   const actors = new Map(body.masterData.actors.map(a => [a.id, a]));
   const pulls = fights.filter(isBossPull);
-  let debuffs = [], deaths = [], hits = {}, info = [], buffs = [];
+  let debuffs = [], deaths = [], hits = {}, info = [], buffs = [], playerDeaths = [];
   if (pulls.length) {
     const vars = { code, ids: pulls.map(f => f.id), start: pulls[0].startTime, end: Math.max(...pulls.map(f => f.endTime)), side: 'Enemies' };
     const ids = [...new Set(Object.values(matchAbilities(body.masterData.abilities)).flat().map(a => a.gameID))];
@@ -85,12 +85,14 @@ export async function loadReport(code, say, fresh = false) {
   if (pulls.length) {
     const vars = { code, ids: pulls.map(f => f.id), start: pulls[0].startTime, end: Math.max(...pulls.map(f => f.endTime)), side: 'Friendlies' };
     say('Loading gear and buffs at each pull');
+    // Feign Death is left out where the log marks it.
+    playerDeaths = (await allEvents({ ...vars, type: 'Deaths' })).filter(e => !e.feign).map(e => ({ fight: e.fight, targetID: e.targetID, timestamp: e.timestamp }));
     info = (await allEvents({ ...vars, type: 'CombatantInfo' })).map(trimInfo);
     if (eaten.length) buffs = await allEvents({ ...vars, type: 'Buffs', filter: only }, n => say(`Loading consumable buffs (${n.toLocaleString()} events)`));
   }
   // Casts cover trash as well as bosses.
   const casts = eaten.length && fights.length ? await allEvents({ code, ids: null, start: 0, end: Math.max(...fights.map(f => f.endTime)), type: 'Casts', side: 'Friendlies', filter: only }, n => say(`Loading potion use (${n.toLocaleString()} events)`)) : [];
-  const out = { stamp, fights, actors: body.masterData.actors, abilities: body.masterData.abilities, debuffs, deaths, hits, info, buffs, casts, adds: {} };
+  const out = { stamp, fights, actors: body.masterData.actors, abilities: body.masterData.abilities, debuffs, deaths, hits, info, buffs, casts, playerDeaths, adds: {} };
   await cachePut(code, out);
   return { ...out, meta, fromCache: false };
 }
