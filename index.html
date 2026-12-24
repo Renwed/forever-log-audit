@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://forever.warcraftlogs.com https://www.warcraftlogs.com; base-uri 'none'; form-action 'self'">
+<meta name="referrer" content="no-referrer">
+<title>Forever Log Audit</title>
+<link rel="icon" href="icon.svg">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header>
+  <h1>Forever Log Audit</h1>
+  <form id="load">
+    <label for="link" class="sr">Report link or code</label>
+    <input id="link" placeholder="Paste a Warcraft Logs report link" autocomplete="off" spellcheck="false">
+    <button class="primary">Load report</button>
+  </form>
+  <div id="account"></div>
+</header>
+<p id="status" role="status" hidden></p>
+<main id="main"></main>
+<footer id="footer"></footer>
+<script type="module" src="src/app.js"></script>
+</body>
+</html>
