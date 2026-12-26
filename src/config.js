@@ -11,7 +11,7 @@ export const DEFAULTS = {
   yellow: 70,      // at or above this is yellow, below it is red
   minSeconds: 20,  // shorter pulls are listed but left out of averages
   highEndGold: 30,    // Enchants screen: an enchant costing this much or more is listed as high-end
-  slackingBelow: 70,  // consumable summary: a score under this counts as slacking
+  slackingBelow: 70,  // Consumables screen: a score under this counts as slacking
 };
 
 // 3) Tracked debuffs.

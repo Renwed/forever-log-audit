@@ -1,4 +1,4 @@
-// The consumable summary: every player grouped by role, with a score, ticks and coloured tags.
+// The Consumables screen (view=raid in the link): every player grouped by role, with a score, ticks and coloured tags.
 import { esc, classOf } from './format.js';
 import { atPull, playerTotals } from './consumables.js';
 import { duration } from './uptime.js';

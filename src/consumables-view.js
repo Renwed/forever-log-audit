@@ -1,4 +1,4 @@
-// The consumables screens: night totals, one pull, and one player.
+// The Consumable summary screen (view=consumables in the link): night totals, one pull, and one player.
 import { esc, clock, outcome, classOf } from './format.js';
 import { atPull, kindUptime, playerTotals } from './consumables.js';
 import { duration } from './uptime.js';

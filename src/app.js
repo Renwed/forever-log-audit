@@ -169,7 +169,7 @@ function reportHtml() {
     skipped && `${skipped} whole-dungeon segment${skipped > 1 ? 's are' : ' is'} not shown, because each covers several bosses.`,
   ].filter(Boolean).map(n => `<p class="soft">${n}</p>`).join('');
   if (!pulls.length) return `${head}<p>This report has no boss pulls.</p>${notes}`;
-  const tabs = `<nav class="tabs" aria-label="Screens">${[['summary', 'Summary'], ['debuffs', 'Debuffs'], ['raid', 'Consumable summary'], ['consumables', 'Consumables'], ['enchants', 'Enchants']].map(([v, n]) => `<button data-view="${v}"${now === v ? ' aria-current="page"' : ''}>${n}</button>`).join('')}</nav>`;
+  const tabs = `<nav class="tabs" aria-label="Screens">${[['summary', 'Summary'], ['debuffs', 'Debuffs'], ['raid', 'Consumables'], ['consumables', 'Consumable summary'], ['enchants', 'Enchants']].map(([v, n]) => `<button data-view="${v}"${now === v ? ' aria-current="page"' : ''}>${n}</button>`).join('')}</nav>`;
   if (now === 'summary') return head + tabs + filters + notes + (rows.length ? nightSummary() : '<p>No pulls match these filters.</p>');
   if (now === 'raid') return head + tabs + filters + notes + (rows.length ? raidHtml(eaten, shownPulls(), shownPeople(), report.roles, { minMs: l.min * 1000, withTrash: withTrash(), slackingBelow: DEFAULTS.slackingBelow }) : '<p>No pulls match these filters.</p>');
   if (now === 'enchants') return head + tabs + filters + notes + (rows.length ? enchantsHtml(report, shownPulls(), shownPeople(), { minMs: l.min * 1000, slackingBelow: DEFAULTS.slackingBelow, highEndGold: DEFAULTS.highEndGold, pullNo: new Map(rows.map(r => [r.fight.id, r.pull])) }) : '<p>No pulls match these filters.</p>');
