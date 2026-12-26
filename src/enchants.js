@@ -1,6 +1,6 @@
 // The Enchants screen: which gear slots had a permanent enchant at each pull.
 import { ENCHANTS, ENCHANT_SLOTS, ENCHANT_COSTS } from './config.js';
-import { esc, classOf } from './format.js';
+import { esc, classOf, help } from './format.js';
 import { duration } from './uptime.js';
 import { grade, whole, COLOUR, statsHtml, roleGroups } from './raid.js';
 
@@ -53,7 +53,7 @@ export function enchantsHtml(report, pulls, people, { minMs, slackingBelow, high
   if (!rows.length) return '<p>No players match these filters.</p>';
   const list = s => [...s.names.keys()].map(id => esc(enchantName(id, s.type))).join(', ');
   const part = s => (s.yes && s.no ? ` <i>${s.no} of ${s.yes + s.no} pulls</i>` : '');
-  const extra = s => (!s ? '<span class="soft">–</span>' : !s.yes ? '<span class="soft">None</span>' : `<span class="chip ok">✓ ${list(s)}</span>${s.no ? `<small>${s.yes} of ${s.yes + s.no} pulls</small>` : ''}`);
+  const extra = s => (!s ? '<span class="soft">–</span>' : !s.yes ? '<span class="soft">None</span>' : `<span class="has">${list(s)}</span>${s.no ? `<small>${s.yes} of ${s.yes + s.no} pulls</small>` : ''}`);
   const byFight = r => {
     const g = gapsByFight(r.scored);
     if (!g.always.length && !g.fights.length) return '';
@@ -74,7 +74,7 @@ export function enchantsHtml(report, pulls, people, { minMs, slackingBelow, high
   };
   return `${statsHtml(rows, slackingBelow, ['Fully enchanted', 'Some missing', `Under ${slackingBelow}%`])}
     ${roleGroups(rows, report.roles, ['Player', 'Score', 'Slots', 'Missing', 'Shoulder', 'High-end'], row, 'enchants')}
-    <p class="soft"><b>Score</b> covers ${ENCHANT_SLOTS.filter(s => !s.extra).map(s => s.label.toLowerCase()).join(', ')}, checked at every pull. The off hand counts only when something is in it, books and orbs included. <b>Shoulder, neck and scope never change the score.</b> Neck and hunter scopes are under "Show enchants".</p>
+    ${help(`<p class="soft"><b>Score</b> covers ${ENCHANT_SLOTS.filter(s => !s.extra).map(s => s.label.toLowerCase()).join(', ')}, checked at every pull. The off hand counts only when something is in it, books and orbs included. <b>Shoulder, neck and scope never change the score.</b> Neck and hunter scopes are under "Show enchants".</p>
     <p class="soft"><b>High-end</b> lists the most expensive enchants, going by auction prices on 25 December 2026. Having none of these is not a problem and does not change the score.</p>
-    <p class="soft">If someone swapped gear, "3 of 17 pulls" is how often that slot had no enchant, and "Show missing by fight" says which ones. The Slots column counts slots that were enchanted on every pull.</p>`;
+    <p class="soft">If someone swapped gear, "3 of 17 pulls" is how often that slot had no enchant, and "Show missing by fight" says which ones. The Slots column counts slots that were enchanted on every pull.</p>`)}`;
 }

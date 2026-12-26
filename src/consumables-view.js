@@ -1,5 +1,5 @@
 // The Consumable summary screen (view=consumables in the link): night totals, one pull, and one player.
-import { esc, clock, outcome, classOf } from './format.js';
+import { esc, clock, outcome, classOf, help } from './format.js';
 import { atPull, kindUptime, playerTotals } from './consumables.js';
 import { duration } from './uptime.js';
 
@@ -35,7 +35,7 @@ export function pullTable(data, f, people) {
     return `<tr><th scope="row">${playerLink(p)}${deathText(s)}</th>${buffCells(s, f)}${USES.map(([c]) => cell(c)).join('')}</tr>`;
   });
   return `<h3>Consumables on this pull</h3><div class="scroll" tabindex="0" aria-label="Consumables on this pull"><table class="grid food"><thead><tr>${th(['Player', 'Flask', 'Food', 'Weapon', 'Elixirs', ...USES.map(u => u[1])])}</tr></thead><tbody>${rows.join('')}</tbody></table></div>
-    <p class="soft">Percentages are how long the buff was up during the pull. Dying removes elixirs, but not flasks or food. ${GAPS}</p>`;
+    ${help(`<p class="soft">Percentages are how long the buff was up during the pull. Dying removes elixirs, but not flasks or food. ${GAPS}</p>`)}`;
 }
 
 export function nightTable(data, pulls, people, ctx) {
@@ -62,7 +62,8 @@ export function nightTable(data, pulls, people, ctx) {
   if (!rows) return '<p>No players match these filters.</p>';
   const total = `<tr class="night"><th scope="row">Everyone</th>${kind(sum.flask)}${kind(sum.food)}${kind(sum.weapon, false)}<td></td><td>${pots.yes} of ${pots.of}</td>${USES.map(([c]) => count(sum[c])).join('')}</tr>`;
   return `<div class="scroll" tabindex="0" aria-label="Consumables for the night"><table class="grid food"><thead><tr>${th(['Player', 'Flask at pull', 'Food at pull', 'Weapon at pull', 'Elixirs per pull', 'Pulls with a potion', ...USES.map(u => u[1])])}</tr></thead><tbody>${total}${rows}</tbody></table></div>
-    <p class="soft">Red means it was missing on at least one pull. "Weapon at pull" needs an oil, stone or poison on every weapon. "Pulls with a potion" counts pulls with an offensive, protection, mana or health potion. Choose a player to see their whole night.${ctx.trash ? '' : ' Trash is left out while you filter by pull type or boss.'}</p><p class="soft">${GAPS}</p>${unmappedHtml(data, ctx.actors)}`;
+    <p class="soft">Red means it was missing on at least one pull. Choose a player to see their whole night.</p>
+    ${help(`<p class="soft">"Weapon at pull" needs an oil, stone or poison on every weapon. "Pulls with a potion" counts pulls with an offensive, protection, mana or health potion.${ctx.trash ? '' : ' Trash is left out while you filter by pull type or boss.'}</p><p class="soft">${GAPS}</p>`)}${unmappedHtml(data, ctx.actors)}`;
 }
 
 export function playerView(data, pulls, player, ctx) {

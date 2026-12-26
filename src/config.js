@@ -537,6 +537,28 @@ export const ENCHANT_COSTS = [
   [7665, 6, 20],  // Enchant Bracer - Greater Spellpower
 ];
 
+// 10) Boss damage that players can avoid, from the Method and classicwowforever.com guides for Hyjal Summit (read 26 Dec 2026).
+// tanksOk: only a tank should be taking this, so hits on tanks do not count. The IDs come from a real log.
+// Not here on purpose: hits where the first target has no choice, such as Ricochet, Storm Leap, Heaven's Wrath and Arcane Bloom.
+export const AVOIDABLE = [
+  { ids: [1250494], boss: 'Bandalar', tanksOk: true, tip: 'Cone in front of the boss' },
+  { ids: [1263738], boss: 'Gharalis', tip: 'Rotting Spit pool, move out' },  // the smaller hits; 1263733 is the spit itself
+  { ids: [1289433], boss: 'Kathris', tip: 'Puddle on the floor' },
+  { ids: [1258572], boss: 'Ancient of Decay', tanksOk: true, tip: 'Cone in front of the boss' },
+  { ids: [1315458], boss: 'Ancient of Decay', tip: 'Exploding mushroom, walk off it' },
+  { ids: [1313148], boss: 'Time-Lost Battalion', tanksOk: true, tip: 'Fire patches on the floor' },
+  { ids: [1272606], boss: 'Sylvestris', tip: 'Arrows on the floor, step out' },
+  { ids: [1294728], boss: 'Anara', tip: 'Move when the cast ends' },
+  { ids: [1271414], boss: 'Anara', tip: 'Pool left after a dispel' },
+  { ids: [1300821], boss: 'Elder Minderel', tip: 'Beam on the floor, step off' },
+  { ids: [1289053], boss: 'Tracker Stillwind', tip: 'Cone, step sideways' },
+  { ids: [1294269], boss: 'Tracker Stillwind', tanksOk: true, tip: 'Stay 5 yards from the tank' },
+  { ids: [1288847, 1294444], boss: 'Tracker Stillwind', tip: 'Step off the frost rings and traps' },
+  { ids: [1289130], boss: 'Council of Thorns', tip: 'Storm on the floor, walk out' },
+  { ids: [1315237], boss: 'Nythus', tanksOk: true, tip: 'Breath in front of the boss' },
+  { ids: [1269904], boss: 'The Wild King', tanksOk: true, tip: 'Jumps to anyone within 10 yards of the tank' },
+];
+
 // ---- You should not need to change anything below ----
 export const SITE = 'https://forever.warcraftlogs.com';
 // The API itself lives on the main Warcraft Logs site; Forever reports are read through it.

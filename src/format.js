@@ -8,3 +8,6 @@ export const colour = (p, l) => (p >= l.green ? 'good' : p >= l.yellow ? 'mid' :
 const CLASSES = ['druid', 'hunter', 'mage', 'paladin', 'priest', 'rogue', 'shaman', 'warlock', 'warrior'];
 // A CSS class for the player's class colour.
 export const classOf = p => { const c = String(p?.subType).toLowerCase(); return CLASSES.includes(c) ? ` c-${c}` : ''; };
+
+// The small print under a table, folded away.
+export const help = html => `<details class="help"><summary>How this is worked out</summary>${html}</details>`;

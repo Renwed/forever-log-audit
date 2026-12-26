@@ -1,5 +1,6 @@
 // Made-up data so you can see the app before signing in (open ?demo=1).
-export function demoReport() {
+// earlier: a slightly worse raid a week before, for the compare screen.
+export function demoReport(earlier = false) {
   const people = [['Tankard', 'Warrior'], ['Slamwell', 'Warrior'], ['Hexina', 'Warlock'], ['Oakpaw', 'Druid'], ['Lightsworn', 'Paladin'], ['Candela', 'Paladin'], ['Farshot', 'Hunter']];
   const actors = people.map(([name, subType], i) => ({ id: i + 1, name, subType, type: 'Player' }));
   actors.push({ id: 20, name: 'Sample Guardian', subType: 'Boss', type: 'NPC' }, { id: 21, name: 'Sample Twin East', subType: 'Boss', type: 'NPC' }, { id: 22, name: 'Sample Twin West', subType: 'Boss', type: 'NPC' }, { id: 30, name: 'Sample Imp', subType: 'NPC', type: 'NPC' });
@@ -50,5 +51,12 @@ export function demoReport() {
   }
   const playerDeaths = [{ fight: 2, targetID: 2, timestamp: fights[1].startTime + 40000 }];
   const roles = { 1: 'tank', 2: 'tank', 3: 'dps', 4: 'dps', 5: 'healer', 6: 'healer', 7: 'dps' };
-  return { roles, info, casts, buffs, playerDeaths, fights, actors, abilities, debuffs, deaths, hits, adds, fromCache: true, meta: { code: '', title: 'Sample raid (made-up data)', startTime: 1798100000000 } };
+  abilities.push({ gameID: 1289130, name: 'Sample Storm' }, { gameID: 1250494, name: 'Sample Cleave' }, { gameID: 700, name: 'Sample Pulse' }, { gameID: 701, name: 'Sample Heal' }, { gameID: 702, name: 'Sample Curse' });
+  const extra = { v: 1, compare: [{ code: 'sample', title: 'Sample raid (made-up data)', start: 1797500000000, zone: 'a week earlier', same: true }],
+    damage: fights.flatMap(f => f.friendlyPlayers.flatMap(p => [[f.id, 700, p, 4000, 8], ...(p % 3 ? [[f.id, 1289130, p, 900 * p, p]] : []), ...(p < 3 ? [[f.id, 1250494, p, 5000, 3]] : [])])),
+    deaths: [{ fight: 2, id: 2, t: playerDeaths[0].timestamp, overkill: 640, window: 2100, blow: { id: 1289130, name: 'Sample Storm' }, source: 20, last: [{ t: playerDeaths[0].timestamp, amount: 1900, name: 'Sample Storm', source: 20 }, { t: playerDeaths[0].timestamp - 900, heal: true, amount: 800, name: 'Holy Light', source: 5 }, { t: playerDeaths[0].timestamp - 2100, amount: 3100, name: 'Melee', source: 20 }] }],
+    control: { stops: [[2, 1, 701], [3, 2, 701], [4, 1, 701]], finished: [[1, 701], [2, 701]], dispels: [[3, 5, 702, 0], [4, 5, 702, 0], [4, 6, 702, 0]] },
+    ranks: fights.filter(f => f.kill).map((f, i) => ({ fight: f.id, name: f.name, speed: 71 + i * 9, execution: 88, players: f.friendlyPlayers.map(p => ({ name: actors[p - 1].name, cls: actors[p - 1].subType, spec: '', role: roles[p], amount: 400 + p * 60, percent: [55, 31, 99, 76, 82, 12, 96][p - 1], best: p === 7 })) })) };
+  if (earlier) return { roles, info, casts: [], buffs, playerDeaths: [...playerDeaths, { fight: 3, targetID: 3, timestamp: fights[2].startTime + 30000 }], fights: fights.slice(0, 5), actors, abilities, debuffs: debuffs.filter(d => d.abilityGameID !== 8), deaths, hits, adds, fromCache: true, meta: { code: '', title: 'Sample raid (made-up data)', startTime: 1797500000000 } };
+  return { extra, roles, info, casts, buffs, playerDeaths, fights, actors, abilities, debuffs, deaths, hits, adds, fromCache: true, meta: { code: '', title: 'Sample raid (made-up data)', startTime: 1798100000000 } };
 }

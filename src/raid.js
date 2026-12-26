@@ -1,5 +1,5 @@
 // The Consumables screen (view=raid in the link): every player grouped by role, with a score, ticks and coloured tags.
-import { esc, classOf } from './format.js';
+import { esc, classOf, help } from './format.js';
 import { atPull, playerTotals } from './consumables.js';
 import { duration } from './uptime.js';
 
@@ -7,7 +7,7 @@ const KINDS = ['flask', 'food', 'weapon'];
 const DRUNK = ['offensive', 'protection', 'mana', 'health', 'healthstone', 'rune'];
 const ROLES = [['tank', 'Tank'], ['healer', 'Healer'], ['dps', 'DPS'], ['', 'Role not known']];
 const shorter = (cat, name) => (cat === 'flask' ? name.replace(/^Flask of (the )?/, '') : cat === 'food' ? name.replace(/^Well Fed: /, '') : name);
-const add = (map, key, cat, field) => { const t = map.get(key) ?? map.set(key, { name: key, cat, pulls: 0, uses: 0 }).get(key); t[field]++; };
+const add = (map, key, cat, field) => { const t = map.get(key) ?? map.set(key, { name: key, cat, pulls: 0, uses: 0, trash: 0 }).get(key); t[field]++; };
 
 // One player over the given pulls. Pulls under the time limit count for uses only, as on the other screens.
 export function raidRow(data, player, pulls, minMs, withTrash) {
@@ -27,6 +27,7 @@ export function raidRow(data, player, pulls, minMs, withTrash) {
   for (const u of data.uses) {
     if (u.player !== player.id || !(u.phase === 'trash' ? withTrash : ids.has(u.fight))) continue;
     add(tags, u.name, u.cat, 'uses');
+    if (u.phase === 'trash') add(tags, u.name, u.cat, 'trash');
     if (u.phase !== 'trash' && DRUNK.includes(u.cat)) add(potions, u.name, u.cat, 'uses');
   }
   const yes = KINDS.reduce((n, k) => n + totals[k].yes, 0), known = yes + KINDS.reduce((n, k) => n + totals[k].no, 0);
@@ -54,7 +55,7 @@ export const roleGroups = (rows, roles, heads, row, kind = '') => ROLES.map(([ke
   const list = rows.filter(r => (roles?.[r.player.id] ?? '') === key), avg = mean(list);
   if (!list.length) return '';
   return `<details class="role" open><summary><b class="r-${key}">${name}</b><span class="soft">${list.length} player${list.length > 1 ? 's' : ''}</span>
-    <svg class="meter" viewBox="0 0 100 6" preserveAspectRatio="none" aria-hidden="true"><rect width="${(avg ?? 0).toFixed(1)}" height="6" fill="#6fdc92"/></svg><span>${avg == null ? 'Unknown' : `${whole(avg)} average`}</span></summary>
+    <svg class="meter" viewBox="0 0 100 6" preserveAspectRatio="none" aria-hidden="true"><rect width="${(avg ?? 0).toFixed(1)}" height="6"/></svg><span>${avg == null ? 'Unknown' : `${whole(avg)} average`}</span></summary>
     <table class="raid ${kind}"><thead><tr>${heads.map(t => `<th scope="col">${t}</th>`).join('')}</tr></thead><tbody>${list.map(row).join('')}</tbody></table></details>`;
 }).join('');
 
@@ -70,14 +71,19 @@ export function raidHtml(data, pulls, people, roles, { minMs, withTrash, slackin
     if (!k.yes) return `<span class="chip none">✗ Missing</span>${list ? `<small>${list}</small>` : ''}${extra}`;
     return `<span class="chip some">${k.yes} of ${known} pulls</span><small>${list}</small>${extra}`;
   };
-  const tag = (t, r) => `<span class="chip t-${t.cat}">${t.uses ? `${t.uses}x ` : ''}${esc(t.name)}${t.pulls ? ` <i>${t.pulls}/${r.counted}</i>` : ''}</span>`;
+  // Boss potions have their own column, so here they only show if they were used on trash.
+  const GROUPS = [['Flask', ['flask'], t => t.uses], ['Food', ['food'], t => t.uses], ['Weapon', ['weapon'], t => t.uses], ['Elixirs', ['elixir'], t => t.uses], ['Other', ['other'], t => t.uses], ['On trash', DRUNK, t => t.trash]];
+  const used = r => GROUPS.map(([name, cats, uses]) => {
+    const list = r.tags.filter(t => cats.includes(t.cat) && (uses(t) || t.pulls));
+    return list.length ? `<dt>${name}</dt><dd>${list.map(t => `<span class="chip t-${t.cat}">${uses(t) ? `${uses(t)}x ` : ''}${esc(t.name)}${t.pulls ? ` <i>${t.pulls}/${r.counted}</i>` : ''}</span>`).join('')}</dd>` : '';
+  }).join('');
   const row = r => `<tr><th scope="row"><button class="link${classOf(r.player)}" data-player="${r.player.id}">${esc(r.player.name)}</button></th>
     <td data-label="Score"><span class="chip score ${COLOUR[grade(r.score, slackingBelow)] ?? ''}">${whole(r.score)}</span></td>
     ${KINDS.map(k => `<td data-label="${k[0].toUpperCase() + k.slice(1)}">${check(r, k)}</td>`).join('')}
-    <td data-label="Potions and runes"><div class="chips">${r.potions.map(t => `<span class="chip ok">${t.uses}x ${esc(t.name)}</span>`).join('') || '<span class="soft">None</span>'}</div></td>
-    <td data-label="Consumables used"><div class="chips">${r.tags.map(t => tag(t, r)).join('') || '<span class="soft">None</span>'}</div></td></tr>`;
+    <td data-label="Potions and runes"><div class="chips">${r.potions.map(t => `<span class="chip t-${t.cat}">${t.uses}x ${esc(t.name)}</span>`).join('') || '<span class="soft">None</span>'}</div></td>
+    <td data-label="Consumables used">${used(r) ? `<dl class="used">${used(r)}</dl>` : '<span class="soft">None</span>'}</td></tr>`;
   return `${statsHtml(rows, slackingBelow, ['Fully buffed', 'Partial', 'Slacking'])}
     ${roleGroups(rows, roles, ['Player', 'Score', 'Flask', 'Food', 'Weapon', 'Potions and runes', 'Consumables used'], row)}
-    <p class="soft"><b>Score</b> is the share of flask, food and weapon checks that were there at the pull. Unknown is never counted against anyone. Slacking means below ${slackingBelow}%. Potions do not change the score.</p>
-    <p class="soft"><b>4x</b> is how many times it was used${withTrash ? ', trash included' : ' on these pulls'}. <b>15/17</b> is how many pulls the buff was on. Elixirs and flasks show pulls, because most are drunk between fights, which Warcraft Logs does not record. The potions column covers boss pulls only.</p>`;
+    ${help(`<p class="soft"><b>Score</b> is the share of flask, food and weapon checks that were there at the pull. Unknown is never counted against anyone. Slacking means below ${slackingBelow}%. Potions do not change the score.</p>
+    <p class="soft"><b>4x</b> is how many times it was used${withTrash ? ', trash included' : ' on these pulls'}. <b>15/17</b> is how many pulls the buff was on. Elixirs and flasks show pulls, because most are drunk between fights, which Warcraft Logs does not record. The potions column covers boss pulls only. Potions used on trash are listed under "On trash".</p>`)}`;
 }
