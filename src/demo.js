@@ -4,7 +4,7 @@ export function demoReport(earlier = false) {
   const people = [['Tankard', 'Warrior'], ['Slamwell', 'Warrior'], ['Hexina', 'Warlock'], ['Oakpaw', 'Druid'], ['Lightsworn', 'Paladin'], ['Candela', 'Paladin'], ['Farshot', 'Hunter']];
   const actors = people.map(([name, subType], i) => ({ id: i + 1, name, subType, type: 'Player' }));
   actors.push({ id: 20, name: 'Sample Guardian', subType: 'Boss', type: 'NPC' }, { id: 21, name: 'Sample Twin East', subType: 'Boss', type: 'NPC' }, { id: 22, name: 'Sample Twin West', subType: 'Boss', type: 'NPC' }, { id: 30, name: 'Sample Imp', subType: 'NPC', type: 'NPC' });
-  const abilities = [[1, 'Sunder Armor (Rank 5)'], [2, 'Curse of the Elements (Rank 4)'], [3, 'Faerie Fire (Rank 4)'], [4, 'Judgement of Wisdom (Rank 3)'], [5, 'Judgement of Light (Rank 4)'], [6, 'Judgement of the Crusader (Rank 6)'], [7, 'Demoralizing Shout (Rank 5)'], [8, 'Thunder Clap (Rank 6)']].map(([gameID, name]) => ({ gameID, name }));
+  const abilities = [[1, 'Sunder Armor (Rank 5)'], [2, 'Curse of the Elements (Rank 4)'], [3, 'Faerie Fire (Rank 4)'], [4, 'Judgement of Wisdom (Rank 3)'], [5, 'Judgement of Light (Rank 4)'], [6, 'Judgement of the Crusader (Rank 6)'], [7, 'Demoralizing Shout (Rank 5)'], [8, 'Thunder Clap (Rank 6)'], [9, 'Hunter\'s Mark (Rank 4)']].map(([gameID, name]) => ({ gameID, name }));
   const fights = [], debuffs = [], deaths = [], hits = {}, adds = {};
   let clock = 0;
   const pull = (name, encounterID, secs, kill, npcs, skill) => {
@@ -17,7 +17,7 @@ export function demoReport(earlier = false) {
     for (const boss of npcs) {
       hits[`${id}:${boss}`] = startTime + 300;
       if (kill) deaths.push({ timestamp: endTime, targetID: boss, fight: id });
-      [[1, 1], [2, 3], [3, 4], [4, 5], [5, 6], [6, 5], [7, 1], [8, 2]].forEach(([spell, who], i) => {
+      [[1, 1], [2, 3], [3, 4], [4, 5], [5, 6], [6, 5], [7, 1], [8, 2], [9, 7]].forEach(([spell, who], i) => {
         if (!friendlyPlayers.includes(who)) return;
         const e = (t, type, stack, source = who) => t < endTime && debuffs.push({ timestamp: t, type, sourceID: source, targetID: boss, abilityGameID: spell, fight: id, ...(stack && { stack }) });
         const on = startTime + 1200 + i * 900 * (2 - skill);

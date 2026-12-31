@@ -29,7 +29,7 @@ export function buildSummary({ rows, get, debuffs, pulls, people, data, green, m
   // Score: the share of the night affected, so one bad pull cannot outrank a problem that lasted all raid.
   const allTime = counted.reduce((n, r) => n + duration(r.fight), 0);
   if (rankDebuffs) for (const a of averages) {
-    if (a.ranked == null || a.ranked >= green) continue;
+    if (a.d.ownUse || a.ranked == null || a.ranked >= green) continue;
     problems.push({ kind: 'debuff', score: (green - a.ranked) * Math.min(1, a.time / allTime), title: a.d.maxStacks ? `${a.d.label} at ${a.d.maxStacks} stacks` : a.d.label, text: `${a.ranked.toFixed(1)}% average, target ${green}%`, worst: a.worst, who: a.who });
   }
 

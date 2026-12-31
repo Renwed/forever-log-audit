@@ -21,6 +21,7 @@ export const DEFAULTS = {
 //                applied it, the cell says "No provider".
 //    maxStacks - only for debuffs that stack.
 //    beside    - show this one inside another debuff's cell, not as a column.
+//    ownUse    - shown and averaged as usual, but never listed under the raid's "Biggest problems".
 export const DEBUFFS = [
   { key: 'sunder', label: 'Sunder Armor', short: 'Sunder', names: ['Sunder Armor'], providers: ['Warrior'], maxStacks: 5 },
   { key: 'coe', label: 'Curse of the Elements', short: 'CoE', names: ['Curse of the Elements'], providers: ['Warlock'] },
@@ -30,6 +31,7 @@ export const DEBUFFS = [
   { key: 'jotc', label: 'Judgement of the Crusader', short: 'J. Crusader', names: ['Judgement of the Crusader'], providers: ['Paladin'] },
   { key: 'demo', label: 'Demoralizing Shout / Roar', short: 'Demo', names: ['Demoralizing Shout', 'Demoralizing Roar'], providers: ['Warrior', 'Druid'] },
   { key: 'tc', label: 'Thunder Clap', short: 'Thunder Clap', names: ['Thunder Clap'], providers: ['Warrior'] },
+  { key: 'mark', label: "Hunter's Mark", short: "Hunter's Mark", names: ["Hunter's Mark"], providers: ['Hunter'], ownUse: true },
   { key: 'expose', label: 'Expose Armor', short: 'Expose', names: ['Expose Armor'], providers: ['Rogue'], beside: 'sunder' },
 ];
 
